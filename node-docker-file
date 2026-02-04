@@ -1,0 +1,31 @@
+# Stage 1: Build
+FROM node:18-alpine AS builder
+
+WORKDIR /app
+
+COPY next_js/package*.json ./
+RUN npm install
+
+COPY next_js/ .
+RUN npm run build
+
+# Stage 2: Runtime
+FROM node:18-alpine AS runner
+
+WORKDIR /app
+
+# Copy built files + everything else (configs, scripts, etc.)
+COPY --from=builder /app/.next ./.next
+COPY --from=builder /app/public ./public
+COPY --from=builder /app/package*.json ./
+COPY . .   # ✅ copies everything from your project root into container
+
+# Only production deps
+RUN npm install --omit=dev
+
+ENV NODE_ENV=production
+ENV PORT=3000
+
+EXPOSE 3000
+
+CMD ["npm", "start"]
